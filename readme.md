@@ -1,10 +1,11 @@
 # clean-code-skills
 
-Five agent skills that help engineers, and the AI assistants coding with them, write clean code and check it afterwards.
+Six agent skills that help engineers, and the AI assistants coding with them, write clean code and check it afterwards.
 
 - **Write it right:** `clean-principles-first` and `solid-first` guide the assistant *while* it writes or changes code.
 - **Check it:** `clean-principles-audit` and `solid-audit` read your code *afterwards* and write a report with `file:line` evidence and concrete fixes.
 - **Review it:** `code-review` reviews a branch before merge for bugs, security holes and quality issues, runs your linters and tests, and writes a severity-ranked report.
+- **Secure it:** `security-audit` maps the attack surface and audits the code for exploitable security issues, with evidence, an attack scenario and a fix for each finding.
 
 The audits and the review are read-only for your source code: they never edit, commit or push. The only file they write is the report.
 
@@ -17,6 +18,7 @@ The audits and the review are read-only for your source code: they never edit, c
 | [`solid-first`](solid-first/SKILL.md) | Guide | Applies the 5 SOLID principles when designing or changing structure: modules, interfaces, integrations, new variants |[![Security: A — Skills Directory](https://www.skillsdirectory.com/api/skills/nrimen-solid-first/badge)](https://www.skillsdirectory.com/skills/nrimen-solid-first)|
 | [`solid-audit`](solid-audit/SKILL.md) | Audit | Reports, for each SOLID principle, whether the design respects it, including "over-applied" abstractions |[![Security: A — Skills Directory](https://www.skillsdirectory.com/api/skills/nrimen-solid-audit/badge)](https://www.skillsdirectory.com/skills/nrimen-solid-audit)|
 | [`code-review`](code-review/SKILL.md) | Review | Reviews the current branch (or the files you name) for bugs, security, error handling, performance and tests; runs the project's own checks; ranks findings 🔴 Critical to ⚪ Nit |[![Security: A — Skills Directory](https://www.skillsdirectory.com/api/skills/nrimen-code-review/badge)](https://www.skillsdirectory.com/skills/nrimen-code-review)|
+| [`security-audit`](security-audit/SKILL.md) | Audit | Audits a branch, folder or whole repo for security issues (injection, XSS, auth and access control, secrets, CORS, webhooks, CI and Docker config) with evidence and fixes, ranked 🔴 Critical to ⚪ Info | |
 
 ## Which skill should I use?
 
@@ -27,6 +29,7 @@ The audits and the review are read-only for your source code: they never edit, c
 | Know if my code is DRY, simple, not over-engineered, well separated | `clean-principles-audit` |
 | Know if my design is extensible, testable and loosely coupled | `solid-audit` |
 | Know if my branch is ready to merge: bugs, security holes, missing tests | `code-review` |
+| Know if my app is safe before a release: attack surface, secrets, auth, injection, config | `security-audit` |
 
 A typical flow: the `-first` skills shape the code as it is written, `code-review` checks the branch before merging, and the `-audit` skills check the design in depth.
 
@@ -69,6 +72,7 @@ git clone https://github.com/nrimen/clean-code-skills.git clean-code-skills
 | `solid-first` | `mkdir -p .claude/skills && cp -r clean-code-skills/solid-first .claude/skills/` | Loads on its own when the assistant designs or restructures code: *"Add Stripe as a new payment provider."* |
 | `solid-audit` | `mkdir -p .claude/skills && cp -r clean-code-skills/solid-audit .claude/skills/` | Ask for it: *"Is my code SOLID? Check the services folder."* |
 | `code-review` | `mkdir -p .claude/skills && cp -r clean-code-skills/code-review .claude/skills/` | Ask for it: *"Review my branch"* or *"Is this ready to merge?"*, or type `/code-review`. It runs your configured linters and tests (check mode only). |
+| `security-audit` | `mkdir -p .claude/skills && cp -r clean-code-skills/security-audit .claude/skills/` | Ask for it: *"Run a security audit before the release"* or *"Is this API safe?"*, or type `/security-audit`. It stays offline: no live testing, no `npm audit`. |
 
 To make a skill available in all your projects instead, use `~/.claude/skills/` in place of `.claude/skills/`. You can also call a skill by name, for example `/solid-audit`, instead of describing the task.
 
@@ -85,6 +89,7 @@ Any assistant that supports the `SKILL.md` format works the same way: copy the s
 | `clean-principles-audit` | `clean-principles-audits/<scope>-<date>.md` |
 | `solid-audit` | `solid-audits/<scope>-<date>.md` |
 | `code-review` | `code-reviews/<branch>-<date>.md` |
+| `security-audit` | `security-audits/<scope>-<date>.md` |
 
 Reports go to the repo root unless your project already has a reports folder. If you don't want them committed, add those folders to `.gitignore`.
 
@@ -96,6 +101,7 @@ Reports go to the repo root unless your project already has a reports folder. If
 - Every finding points to a `file:line` and explains why it matters. No evidence, no finding.
 - Each report ends with the top 3 fixes to make first.
 - `code-review` uses its own scale: a merge verdict (✅ Ready · ⚠️ After fixes · ⛔ Not ready) and findings ranked 🔴 Critical, 🟠 Major, 🟡 Minor, ⚪ Nit, ❓ Question. It reports only what the change introduces or makes worse.
+- `security-audit` gives a risk posture (🔴 Critical · 🟠 High · 🟡 Moderate · 🟢 Low risk) and ranks findings 🔴 Critical, 🟠 High, 🟡 Medium, 🔵 Low, ⚪ Info, each marked Confirmed or Likely and tagged with OWASP Top 10 and CWE. Secrets are always masked in the report.
 
 
 ## Before and after
@@ -142,6 +148,7 @@ Every finding gives the exact place and a fix. An example with fictional names:
 
 - **Single Responsibility appears in both families.** If you run `principles-audit` and `solid-audit` on the same code, expect some overlap on SRP.
 - **Some logic is duplicated between skills on purpose** (scope detection, verdict definitions). Each skill must work on its own when copied alone, so they don't share files.
+- **`code-review` vs `security-audit`.** `code-review` catches security holes in one change before merge. `security-audit` goes deeper on security alone: it maps every entry point of the app, checks secrets in git history, auth, access control and deployment config, and is meant for pre-release or periodic checks.
 - **`code-review` vs the audits.** `code-review` asks "does this change work, and is it safe?". The audits ask "is the design clean, principle by principle?". They complement each other, and `code-review` sends principle-by-principle questions to the audits.
 
 ## Repository layout
@@ -165,8 +172,13 @@ clean-code-skills/
 │   └── SKILL.md
 ├── solid-first/
 │   └── SKILL.md
-└── solid-audit/
-    └── SKILL.md
+├── solid-audit/
+│   └── SKILL.md
+└── security-audit/
+    ├── SKILL.md
+    ├── scripts/   (list_attack_surface.sh, scan_secrets.sh, scan_dangerous_patterns.sh)
+    ├── assets/report-template.md
+    └── references/   (5 checklists, severity rubric, OWASP/CWE mapping)
 ```
 
 ## Contributing
